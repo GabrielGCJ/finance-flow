@@ -1,5 +1,5 @@
 import type { Transaction, TransactionType } from '../../types/transaction'
-import { FINANCE_CATEGORIES } from '../../data/categories'
+import { DEFAULT_CATEGORIES } from '../../data/categories'
 import type { DashboardPeriod } from '../../utils/date'
 import { filterTransactionsByPeriod } from '../../utils/financialCalculations'
 export type TransactionSort = 'newest' | 'oldest' | 'highest' | 'lowest'
@@ -13,4 +13,4 @@ export function getVisibleTransactions(transactions: Transaction[], filters: Tra
   if (query) result = result.filter((transaction) => transaction.description.toLocaleLowerCase('pt-BR').includes(query))
   return result.sort((a, b) => filters.sort === 'oldest' ? a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) : filters.sort === 'highest' ? b.amount - a.amount || b.date.localeCompare(a.date) : filters.sort === 'lowest' ? a.amount - b.amount || b.date.localeCompare(a.date) : b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 }
-export function categoriesForType(type: TransactionType | 'all') { return FINANCE_CATEGORIES.filter((category) => type === 'all' || category.type === type) }
+export function categoriesForType(type: TransactionType | 'all') { return DEFAULT_CATEGORIES.filter((category) => type === 'all' || category.type === type) }

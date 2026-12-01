@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '../types/transaction'
+import { DEFAULT_CATEGORIES } from '../data/categories'
 import { aggregateIncomeExpenseByPeriod, calculateBalanceEvolution, calculateCurrentBalance, calculateExpensesByCategory, calculatePeriodTotals, filterTransactionsByPeriod, getRecentTransactions, sumTransactions } from './financialCalculations'
 import { dashboardPeriodOptions } from './date'
 
@@ -50,6 +51,11 @@ describe('financial calculations', () => {
       expect.objectContaining({ categoryId: 'housing', amount: 100000, share: 100000 / 106789 }),
       expect.objectContaining({ categoryId: 'food', amount: 6789, share: 6789 / 106789 }),
     ])
+  })
+
+  it('usa nome e cor da categoria centralizada nos dados do gráfico', () => {
+    const editedCategories = DEFAULT_CATEGORIES.map((category) => category.id === 'food' ? { ...category, name: 'Mercado e feira', color: '#123456' } : category)
+    expect(calculateExpensesByCategory(entries, 'thisMonth', now, editedCategories)[0]).toMatchObject({ categoryId: 'food', label: 'Mercado e feira', color: '#123456' })
   })
 
   it('ordena as movimentações mais recentes primeiro e respeita o limite', () => {

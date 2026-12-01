@@ -10,6 +10,9 @@ import { formatCurrency } from '../../utils/currency'
 import type { DashboardPeriod } from '../../utils/date'
 import { aggregateIncomeExpenseByPeriod, calculateBalanceEvolution, calculateCurrentBalance, calculateExpensesByCategory, calculatePeriodTotals, getRecentTransactions } from '../../utils/financialCalculations'
 import { SectionCard } from '../../components/ui/PageElements'
+import { useCategories } from '../../hooks/useCategories'
+import { useBudgets } from '../../hooks/useBudgets'
+import { BudgetDashboardSummary } from '../../components/budgets/BudgetDashboardSummary'
 
 const BalanceChart = lazy(() => import('../../components/dashboard/BalanceChart').then((module) => ({ default: module.BalanceChart })))
 const ExpenseCategoriesChart = lazy(() => import('../../components/dashboard/ExpenseCategoriesChart').then((module) => ({ default: module.ExpenseCategoriesChart })))
@@ -23,12 +26,14 @@ function DashboardDataState({ status }: { status: Exclude<TransactionsStatus, 'r
 
 export function DashboardPage() {
   const { transactions, status, error, reloadTransactions, dismissError } = useTransactions()
+  const { categories } = useCategories()
+  const { budgets, status: budgetsStatus, error: budgetsError } = useBudgets()
   const [period, setPeriod] = useState<DashboardPeriod>('thisMonth')
   const totals = calculatePeriodTotals(transactions, period)
   const balance = calculateCurrentBalance(transactions)
   const incomeExpense = aggregateIncomeExpenseByPeriod(transactions, period)
   const balanceEvolution = calculateBalanceEvolution(transactions, period)
-  const categories = calculateExpensesByCategory(transactions, period)
+  const categoryTotals = calculateExpensesByCategory(transactions, period, new Date(), categories)
   const recent = getRecentTransactions(transactions, period)
   const unavailable = status !== 'ready'
 
@@ -44,10 +49,13 @@ export function DashboardPage() {
     </section>
     <div className="dashboard-data-grid">
       <SectionCard title="Receitas versus despesas" description="Comparativo por semana ou mês, conforme o período" className="income-expense-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><IncomeExpenseChart data={incomeExpense} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
-      <SectionCard title="Últimas movimentações" description="Transações dentro do período selecionado" className="recent-panel">{status === 'ready' ? <RecentTransactions transactions={recent} /> : <DashboardDataState status={status} />}</SectionCard>
+      <SectionCard title="Últimas movimentações" description="Transações dentro do período selecionado" className="recent-panel">{status === 'ready' ? <RecentTransactions transactions={recent} categories={categories} /> : <DashboardDataState status={status} />}</SectionCard>
       <SectionCard title="Evolução do saldo" description="Saldo acumulado até o final de cada intervalo" className="balance-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><BalanceChart data={balanceEvolution} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
-      <SectionCard title="Despesas por categoria" description="Distribuição das despesas no período" className="expense-category-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><ExpenseCategoriesChart data={categories} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
+      <SectionCard title="Despesas por categoria" description="Distribuição das despesas no período" className="expense-category-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><ExpenseCategoriesChart data={categoryTotals} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
+      <BudgetDashboardSummary budgets={budgets} categories={categories} transactions={transactions} period={period} status={budgetsStatus} error={budgetsError} />
     </div>
   </div>
 }
+
+
 

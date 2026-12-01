@@ -1,5 +1,6 @@
 import type { Transaction, TransactionType } from '../types/transaction'
-import { FINANCE_CATEGORIES } from '../data/categories'
+import { DEFAULT_CATEGORIES } from '../data/categories'
+import type { Category } from '../types/category'
 import type { DashboardPeriod, PeriodBucket } from './date'
 import { getDashboardDateRange, getPeriodBuckets } from './date'
 import { format } from 'date-fns'
@@ -55,14 +56,14 @@ export function calculateBalanceEvolution(transactions: Transaction[], period: D
   })
 }
 
-export function calculateExpensesByCategory(transactions: Transaction[], period: DashboardPeriod, now = new Date()): CategoryExpense[] {
+export function calculateExpensesByCategory(transactions: Transaction[], period: DashboardPeriod, now = new Date(), categories: Category[] = DEFAULT_CATEGORIES): CategoryExpense[] {
   const expenses = filterTransactionsByPeriod(transactions, period, now).filter((transaction) => transaction.type === 'expense')
   const totals = new Map<string, number>()
   for (const transaction of expenses) totals.set(transaction.categoryId, (totals.get(transaction.categoryId) ?? 0) + transaction.amount)
   const grandTotal = [...totals.values()].reduce((sum, amount) => sum + amount, 0)
   return [...totals.entries()].map(([categoryId, amount]) => {
-    const category = FINANCE_CATEGORIES.find((item) => item.id === categoryId && item.type === 'expense')
-    return { categoryId, label: category?.label ?? 'Outra categoria', color: category?.color ?? '#8b9a91', amount, share: grandTotal > 0 ? amount / grandTotal : 0 }
+    const category = categories.find((item) => item.id === categoryId && item.type === 'expense')
+    return { categoryId, label: category?.name ?? 'Outra categoria', color: category?.color ?? '#8b9a91', amount, share: grandTotal > 0 ? amount / grandTotal : 0 }
   }).sort((first, second) => second.amount - first.amount)
 }
 
