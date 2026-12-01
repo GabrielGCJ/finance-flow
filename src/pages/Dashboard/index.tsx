@@ -1,22 +1,53 @@
-import { Activity, ArrowDownLeft, ArrowUpRight, CircleDollarSign, Clock3, Wallet } from 'lucide-react'
-import { EmptyState, PageHeader, SectionCard } from '../../components/ui/PageElements'
+import { lazy, Suspense, useState } from 'react'
+import { Activity, AlertCircle, ArrowDownLeft, ArrowUpRight, CircleDollarSign, RefreshCw, Wallet } from 'lucide-react'
+import type { TransactionsStatus } from '../../contexts/transactionsReducer'
+import { useTransactions } from '../../hooks/useTransactions'
+import { PageHeader } from '../../components/ui/PageElements'
+import { DashboardFilters } from '../../components/dashboard/DashboardFilters'
+import { RecentTransactions } from '../../components/dashboard/RecentTransactions'
+import { SummaryCard } from '../../components/dashboard/SummaryCard'
+import { formatCurrency } from '../../utils/currency'
+import type { DashboardPeriod } from '../../utils/date'
+import { aggregateIncomeExpenseByPeriod, calculateBalanceEvolution, calculateCurrentBalance, calculateExpensesByCategory, calculatePeriodTotals, getRecentTransactions } from '../../utils/financialCalculations'
+import { SectionCard } from '../../components/ui/PageElements'
 
-const indicators = [
-  { label: 'Saldo total', icon: Wallet },
-  { label: 'Receitas do mês', icon: ArrowDownLeft },
-  { label: 'Despesas do mês', icon: ArrowUpRight },
-  { label: 'Resultado financeiro', icon: CircleDollarSign },
-]
+const BalanceChart = lazy(() => import('../../components/dashboard/BalanceChart').then((module) => ({ default: module.BalanceChart })))
+const ExpenseCategoriesChart = lazy(() => import('../../components/dashboard/ExpenseCategoriesChart').then((module) => ({ default: module.ExpenseCategoriesChart })))
+const IncomeExpenseChart = lazy(() => import('../../components/dashboard/IncomeExpenseChart').then((module) => ({ default: module.IncomeExpenseChart })))
+
+function DashboardDataState({ status }: { status: Exclude<TransactionsStatus, 'ready'> }) {
+  const isLoading = status === 'loading'
+  const Icon = isLoading ? Activity : AlertCircle
+  return <div className="dashboard-data-state" role={isLoading ? 'status' : 'alert'}><Icon size={19} /><strong>{isLoading ? 'Carregando suas transações' : 'Dados indisponíveis'}</strong><span>{isLoading ? 'Consultando o armazenamento local.' : 'Confira o aviso acima e tente carregar novamente.'}</span></div>
+}
 
 export function DashboardPage() {
+  const { transactions, status, error, reloadTransactions, dismissError } = useTransactions()
+  const [period, setPeriod] = useState<DashboardPeriod>('thisMonth')
+  const totals = calculatePeriodTotals(transactions, period)
+  const balance = calculateCurrentBalance(transactions)
+  const incomeExpense = aggregateIncomeExpenseByPeriod(transactions, period)
+  const balanceEvolution = calculateBalanceEvolution(transactions, period)
+  const categories = calculateExpensesByCategory(transactions, period)
+  const recent = getRecentTransactions(transactions, period)
+  const unavailable = status !== 'ready'
+
   return <div className="page-container">
     <PageHeader eyebrow="SEU RESUMO" title="Visão geral" description="Acompanhe sua vida financeira em um só lugar." />
-    <section className="indicator-grid" aria-label="Indicadores financeiros">{indicators.map(({ label, icon: Icon }) => <article className="indicator-card" key={label}><div className="indicator-top"><span>{label}</span><Icon size={17} /></div><span className="indicator-skeleton" aria-hidden="true" /><small>Os dados aparecerão quando você registrar movimentações</small></article>)}</section>
-    <div className="dashboard-grid">
-      <SectionCard title="Fluxo financeiro" description="Receitas e despesas ao longo do período" className="chart-card"><EmptyState icon={Activity} title="Seu fluxo financeiro aparecerá aqui" description="Quando houver movimentações, você poderá acompanhar a evolução por período." /></SectionCard>
-      <SectionCard title="Atividade recente" description="Últimas movimentações registradas" className="activity-card"><EmptyState icon={Clock3} title="Ainda sem movimentações" description="Seu histórico ficará disponível nesta área." /></SectionCard>
-      <SectionCard title="Evolução do saldo" description="Acompanhe seu progresso ao longo do tempo" className="balance-card"><div className="chart-placeholder" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <span key={index} />)}</div><p className="placeholder-caption">Gráfico ilustrativo · dados ainda não disponíveis</p></SectionCard>
-      <SectionCard title="Distribuição por categoria" description="Entenda para onde vai seu dinheiro" className="category-card"><EmptyState icon={CircleDollarSign} title="Categorias sem dados" description="A distribuição será calculada a partir das suas despesas." /></SectionCard>
+    <div className="dashboard-toolbar"><span className="dashboard-period-note">Indicadores e gráficos atualizados pelas suas transações.</span><DashboardFilters period={period} onChange={setPeriod} /></div>
+    {error && <div className="dashboard-error" role="alert"><span>{error}</span><div><button type="button" onClick={() => { try { reloadTransactions() } catch { /* context exposes the failure */ } }}><RefreshCw size={14} /> Tentar novamente</button><button className="dismiss-error" type="button" onClick={dismissError} aria-label="Dispensar aviso">×</button></div></div>}
+    <section className="summary-grid" aria-label="Resumo financeiro">
+      <SummaryCard label="Saldo atual" value={unavailable ? '—' : formatCurrency(balance)} caption="Saldo histórico acumulado" icon={Wallet} />
+      <SummaryCard label="Receitas do período" value={unavailable ? '—' : formatCurrency(totals.income)} caption="Entradas no intervalo selecionado" icon={ArrowDownLeft} tone="income" />
+      <SummaryCard label="Despesas do período" value={unavailable ? '—' : formatCurrency(totals.expenses)} caption="Saídas no intervalo selecionado" icon={ArrowUpRight} tone="expense" />
+      <SummaryCard label="Economia do período" value={unavailable ? '—' : formatCurrency(totals.savings)} caption="Receitas menos despesas" icon={CircleDollarSign} tone="savings" />
+    </section>
+    <div className="dashboard-data-grid">
+      <SectionCard title="Receitas versus despesas" description="Comparativo por semana ou mês, conforme o período" className="income-expense-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><IncomeExpenseChart data={incomeExpense} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
+      <SectionCard title="Últimas movimentações" description="Transações dentro do período selecionado" className="recent-panel">{status === 'ready' ? <RecentTransactions transactions={recent} /> : <DashboardDataState status={status} />}</SectionCard>
+      <SectionCard title="Evolução do saldo" description="Saldo acumulado até o final de cada intervalo" className="balance-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><BalanceChart data={balanceEvolution} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
+      <SectionCard title="Despesas por categoria" description="Distribuição das despesas no período" className="expense-category-panel">{status === 'ready' ? <Suspense fallback={<DashboardDataState status='loading' />}><ExpenseCategoriesChart data={categories} /></Suspense> : <DashboardDataState status={status} />}</SectionCard>
     </div>
   </div>
 }
+
