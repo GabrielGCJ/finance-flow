@@ -1,5 +1,2 @@
-import { ArrowLeftRight, Search } from 'lucide-react'
-import { ComingSoonControl, EmptyState, PageHeader, SectionCard } from '../../components/ui/PageElements'
-export function TransactionsPage() {
-  return <div className="page-container"><PageHeader eyebrow="MOVIMENTAÇÕES" title="Transações" description="Acompanhe receitas e despesas em uma única linha do tempo." actionLabel="Nova transação" /><SectionCard title="Todas as movimentações" description="Busque, filtre e organize seus registros."><div className="filters-row"><label className="search-filter"><Search size={16} /><ComingSoonControl kind="input" label="Buscar transação" /></label><ComingSoonControl kind="select" label="Período" /><ComingSoonControl kind="select" label="Categoria" /><ComingSoonControl kind="select" label="Conta" /></div><div className="table-header transaction-columns"><span>Descrição</span><span>Categoria</span><span>Conta</span><span>Data</span><span>Valor</span></div><EmptyState icon={ArrowLeftRight} title="Nenhuma transação por enquanto" description="Quando você registrar receitas ou despesas, elas serão listadas aqui." /></SectionCard></div>
-}
+import { TransactionsWorkspace } from '../../components/transactions/TransactionsWorkspace'
+export function TransactionsPage() { return <TransactionsWorkspace scope="all" /> }

@@ -1,5 +1,2 @@
-import { ArrowUpRight, Search } from 'lucide-react'
-import { ComingSoonControl, EmptyState, PageHeader, SectionCard } from '../../components/ui/PageElements'
-export function ExpensesPage() {
-  return <div className="page-container"><PageHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize e organize seus gastos com mais clareza." actionLabel="Adicionar despesa" /><SectionCard title="Suas despesas" description="Filtre e consulte os gastos registrados."><div className="filters-row"><label className="search-filter"><Search size={16} /><ComingSoonControl kind="input" label="Buscar despesa" /></label><ComingSoonControl kind="select" label="Período" /><ComingSoonControl kind="select" label="Categoria de despesa" /></div><div className="table-header simple-columns"><span>Descrição</span><span>Categoria</span><span>Data</span><span>Valor</span></div><EmptyState icon={ArrowUpRight} title="Nenhuma despesa registrada" description="Suas saídas de dinheiro aparecerão nesta lista." /></SectionCard><SectionCard title="Categorias de despesa" description="Uma visão organizada dos seus principais grupos de gastos."><EmptyState icon={ArrowUpRight} title="Categorias disponíveis em breve" description="A organização por categoria será habilitada em uma próxima fase." /></SectionCard></div>
-}
+import { TransactionsWorkspace } from '../../components/transactions/TransactionsWorkspace'
+export function ExpensesPage() { return <TransactionsWorkspace scope="expense" /> }

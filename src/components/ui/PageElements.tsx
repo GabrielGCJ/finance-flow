@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 
-export function PageHeader({ eyebrow, title, description, actionLabel }: { eyebrow: string; title: string; description: string; actionLabel?: string }) {
-  return <div className="page-heading"><div><span className="page-eyebrow">{eyebrow}</span><h2>{title}</h2><p>{description}</p></div>{actionLabel && <button className="primary-action" type="button" disabled title="Disponível em uma fase futura"><Plus size={17} />{actionLabel}<span className="coming-soon">Em breve</span></button>}</div>
+export function PageHeader({ eyebrow, title, description, actionLabel, onAction }: { eyebrow: string; title: string; description: string; actionLabel?: string; onAction?: () => void }) {
+  return <div className="page-heading"><div><span className="page-eyebrow">{eyebrow}</span><h2>{title}</h2><p>{description}</p></div>{actionLabel && <button className="primary-action" type="button" onClick={onAction} disabled={!onAction} title={onAction ? undefined : 'Disponível em uma fase futura'}><Plus size={17} />{actionLabel}{!onAction && <span className="coming-soon">Em breve</span>}</button>}</div>
 }
 
 export function SectionCard({ title, description, children, className = '' }: { title: string; description?: string; children: ReactNode; className?: string }) {
