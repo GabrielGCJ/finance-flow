@@ -21,6 +21,8 @@ export interface TransactionRepositoryPort {
   create(input: TransactionDraft): Transaction
   update(id: string, changes: TransactionChanges): Transaction
   delete(id: string): void
+  reassignCategory(categoryId: string, destinationId: string, type: 'income' | 'expense'): Transaction[]
+  restoreCategoryAssignments(originals: Transaction[]): Transaction[]
   clear(): void
 }
 
@@ -106,6 +108,31 @@ export class TransactionRepository implements TransactionRepositoryPort {
     const current = this.getAll()
     if (!current.some((transaction) => transaction.id === id)) throw new TransactionRepositoryError('not-found', 'Transação não encontrada.')
     this.write(current.filter((transaction) => transaction.id !== id))
+  }
+
+  reassignCategory(categoryId: string, destinationId: string, type: 'income' | 'expense'): Transaction[] {
+    const current = this.getAll()
+    const affected = current.filter((transaction) => transaction.categoryId === categoryId)
+    if (affected.some((transaction) => transaction.type !== type)) throw new Error('Há transações incompatíveis com o tipo da categoria.')
+    const timestamp = this.clock().toISOString()
+    const updated = current.map((transaction) => transaction.categoryId === categoryId
+      ? transactionSchema.parse({ ...transaction, categoryId: destinationId, updatedAt: new Date(Math.max(Date.parse(timestamp), Date.parse(transaction.updatedAt) + 1)).toISOString() })
+      : transaction)
+    if (affected.length) this.write(updated)
+    return updated
+  }
+
+  restoreCategoryAssignments(originals: Transaction[]): Transaction[] {
+    const current = this.getAll()
+    const originalsById = new Map(originals.map((transaction) => [transaction.id, transaction]))
+    const timestamp = this.clock().toISOString()
+    const updated = current.map((transaction) => {
+      const original = originalsById.get(transaction.id)
+      if (!original || transaction.categoryId === original.categoryId) return transaction
+      return transactionSchema.parse({ ...transaction, categoryId: original.categoryId, updatedAt: new Date(Math.max(Date.parse(timestamp), Date.parse(transaction.updatedAt) + 1)).toISOString() })
+    })
+    if (updated.some((transaction, index) => transaction !== current[index])) this.write(updated)
+    return updated
   }
 
   clear(): void {

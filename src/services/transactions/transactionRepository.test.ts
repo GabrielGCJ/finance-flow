@@ -49,6 +49,30 @@ describe('TransactionRepository', () => {
     expect(() => repository.delete(transaction.id)).toThrow(TransactionRepositoryError)
   })
 
+  it('reatribui categorias em lote sem alterar os ids das transações', () => {
+    const first = repository.create(draft)
+    const second = repository.create({ ...draft, description: 'Outro recebimento' })
+    const reassigned = repository.reassignCategory('salary', 'freelance', 'income')
+    expect(reassigned.map((item) => item.id)).toEqual([first.id, second.id])
+    expect(reassigned.every((item) => item.categoryId === 'freelance')).toBe(true)
+    expect(repository.getAll().every((item) => item.id === first.id || item.id === second.id)).toBe(true)
+  })
+
+  it('rejeita reatribuição incompatível com o tipo das transações', () => {
+    repository.create(draft)
+    expect(() => repository.reassignCategory('salary', 'food', 'expense')).toThrow(/incompatíveis/)
+    expect(repository.getAll()[0].categoryId).toBe('salary')
+  })
+
+  it('restaura os vínculos originais se a exclusão da categoria falhar', () => {
+    const original = repository.create(draft)
+    const snapshots = [original]
+    repository.reassignCategory('salary', 'freelance', 'income')
+    const restored = repository.restoreCategoryAssignments(snapshots)
+    expect(restored[0]).toMatchObject({ id: original.id, categoryId: 'salary', description: original.description })
+    expect(restored[0].updatedAt).not.toBe(original.updatedAt)
+  })
+
   it('recupera os registros após criar uma nova instância do repository', () => {
     const created = repository.create(draft)
     const nextSession = new TransactionRepository(storage)

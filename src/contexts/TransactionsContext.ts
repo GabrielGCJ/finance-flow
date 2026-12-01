@@ -9,6 +9,8 @@ export type TransactionsContextValue = {
   addTransaction: (input: TransactionDraft) => Transaction
   editTransaction: (id: string, changes: TransactionChanges) => Transaction
   deleteTransaction: (id: string) => void
+  reassignTransactionsCategory: (categoryId: string, destinationId: string, type: 'income' | 'expense') => Transaction[]
+  restoreTransactionCategories: (originals: Transaction[]) => void
   clearTransactions: () => void
   dismissError: () => void
 }
