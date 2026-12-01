@@ -1,0 +1,5 @@
+import { ArrowDownLeft, ArrowUpRight, Tags } from 'lucide-react'
+import { EmptyState, PageHeader, SectionCard } from '../../components/ui/PageElements'
+export function CategoriesPage() {
+  return <div className="page-container"><PageHeader eyebrow="ORGANIZAÇÃO" title="Categorias" description="Agrupe suas movimentações para entender melhor seus hábitos." actionLabel="Nova categoria" /><div className="two-column-sections"><SectionCard title="Categorias de receita" description="Fontes de entrada de dinheiro."><EmptyState icon={ArrowDownLeft} title="Nenhuma categoria criada" description="Suas categorias de receita serão organizadas aqui." /></SectionCard><SectionCard title="Categorias de despesa" description="Grupos para classificar seus gastos."><EmptyState icon={ArrowUpRight} title="Nenhuma categoria criada" description="Suas categorias de despesa serão organizadas aqui." /></SectionCard></div><div className="category-note"><Tags size={17} /><span>Você poderá personalizar nomes, cores e ícones em uma próxima fase.</span></div></div>
+}
