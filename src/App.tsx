@@ -10,6 +10,7 @@ const ExpensesPage = lazy(() => import('./pages/Expenses').then((module) => ({ d
 const CategoriesPage = lazy(() => import('./pages/Categories').then((module) => ({ default: module.CategoriesPage })))
 const BudgetsPage = lazy(() => import('./pages/Budgets').then((module) => ({ default: module.BudgetsPage })))
 const GoalsPage = lazy(() => import('./pages/Goals').then((module) => ({ default: module.GoalsPage })))
+const ReportsPage = lazy(() => import('./pages/Reports').then((module) => ({ default: module.ReportsPage })))
 const SettingsPage = lazy(() => import('./pages/Settings').then((module) => ({ default: module.SettingsPage })))
 const NotFoundPage = lazy(() => import('./pages/NotFound').then((module) => ({ default: module.NotFoundPage })))
 
@@ -26,6 +27,7 @@ export default function App() {
     { path: 'categories', element: <CategoriesPage /> },
     { path: 'budgets', element: <BudgetsPage /> },
     { path: 'goals', element: <GoalsPage /> },
+    { path: 'reports', element: <ReportsPage /> },
     { path: 'settings', element: <SettingsPage /> },
     { path: '*', element: <NotFoundPage /> },
   ] }])
